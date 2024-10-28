@@ -21,7 +21,7 @@
   ] ; # 
   fhir:text [
      fhir:status [ fhir:v "generated" ] ;
-     fhir:div "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p style=\"border: 1px #661aff solid; background-color: #e6e6ff; padding: 10px;\"><b>John Doe </b> male, DoB Unknown ( id: abc)</p><hr/></div>"
+     fhir:div "<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class=\"res-header-id\"><b>Generated Narrative: Patient PatientExample2</b></p><a name=\"PatientExample2\"> </a><a name=\"hcPatientExample2\"> </a><a name=\"PatientExample2-en-US\"> </a><p style=\"border: 1px #661aff solid; background-color: #e6e6ff; padding: 10px;\">John Doe  Male, DoB Unknown ( http://example.org/mrn#abc)</p><hr/></div>"
   ] ; # 
   fhir:identifier ( [
      fhir:system [ fhir:v "http://example.org/mrn"^^xsd:anyURI ] ;

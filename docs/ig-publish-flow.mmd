@@ -1,0 +1,51 @@
+flowchart TD
+    T["workflow_dispatch on main @ ec27666"]:::trig --> B
+
+    subgraph BUILD["JOB: build  (overall OK - but masks failures)"]
+        direction TB
+        B["Set up job"]:::ok --> C["checkout @v4"]:::ok
+        C --> J["Setup Java 17"]:::ok --> R["Setup Ruby 3.3 + Jekyll"]:::ok
+        R --> N["Setup Node 20 + SUSHI"]:::ok
+        N --> S8["Run SUSHI - fresh FSH compile"]:::fresh
+        S8 --> DL["Download IG Publisher jar"]:::ok
+        DL --> META["Get IG metadata (version/canonical)"]:::ok
+        META --> S11["Build IG - fresh IG Publisher build of main"]:::fresh
+        S11 --> DEP["Setup publication dependencies<br/>(clone history-template + ig-registry)"]:::ok
+
+        DEP --> PWR["Prepare web-root"]:::warnbox
+        PWR --> G128{"git clone --branch deploy-ready<br/>|| true"}:::fail
+        G128 -- "exit 128, swallowed by || true" --> NOHIST["prior 0.* versions NOT carried forward"]:::failnote
+        PWR --> OVER["overlay build/output -> web-root<br/>+ versioned dir"]:::ok
+
+        OVER --> PU["Run publish-update<br/>continue-on-error: true"]:::fail
+        PU -- "'full path = null, header.template'<br/>exit 1, swallowed" --> NOREG["history + package registry NOT generated"]:::failnote
+
+        PU --> THEME["Apply CIBMTR theme to history page"]:::ok
+        THEME --> STASH["Stash pub output -> /tmp/pub-output"]:::ok
+        STASH --> QA["Upload QA artifact"]:::ok
+        QA --> UPA["Upload Pages artifact<br/>(if != pull_request)"]:::ok
+        UPA --> C2D["Commit to deploy-ready<br/>if: event == 'push'"]:::skip
+        C2D -- "event was workflow_dispatch, not push" --> NODR["deploy-ready branch NOT updated"]:::failnote
+    end
+
+    UPA --> DEPLOY
+
+    subgraph DEPLOYJOB["JOB: deploy  (OK)"]
+        direction TB
+        DEPLOY["actions/deploy-pages @v4"]:::ok --> LIVE["nmdp-ig.github.io/cibmtr-reporting-ig/<br/>LIVE - HTTP 200"]:::live
+    end
+
+    NOHIST -.->|"root cause"| RESULT
+    NOREG -.-> RESULT
+    NODR -.-> RESULT
+    LIVE --> RESULT["PUBLISHED RESULT:<br/>single-version, NO history,<br/>fresh standalone build of main<br/>(prior versions dropped)"]:::result
+
+    classDef ok fill:#2e7d32,stroke:#1b5e20,color:#fff;
+    classDef fresh fill:#1565c0,stroke:#0d47a1,color:#fff;
+    classDef fail fill:#c62828,stroke:#8e0000,color:#fff;
+    classDef failnote fill:#ef9a9a,stroke:#c62828,color:#000;
+    classDef skip fill:#f9a825,stroke:#f57f17,color:#000;
+    classDef warnbox fill:#fff59d,stroke:#f9a825,color:#000;
+    classDef trig fill:#455a64,stroke:#263238,color:#fff;
+    classDef live fill:#00897b,stroke:#004d40,color:#fff;
+    classDef result fill:#6a1b9a,stroke:#4a148c,color:#fff;
